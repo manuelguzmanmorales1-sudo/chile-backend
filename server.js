@@ -7,6 +7,7 @@ const rateLimit = require('express-rate-limit');
 const { connectDB, disconnectDB } = require('./config/db');
 
 const app = express();
+app.set('trust proxy', 1);
 const PORT = process.env.PORT || 3000;
 
 app.use(helmet({
@@ -14,8 +15,19 @@ app.use(helmet({
   crossOriginEmbedderPolicy: false
 }));
 
+const allowedOrigins = [
+  'http://localhost:3000',
+  'http://127.0.0.1:3000',
+  process.env.FRONTEND_URL // ej: https://chile-life.vercel.app
+].filter(Boolean);
+
 app.use(cors({
-  origin: ['http://localhost:3000', 'http://127.0.0.1:3000'],
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    callback(new Error('No permitido por CORS'));
+  },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE'],
   allowedHeaders: ['Content-Type', 'Authorization']
@@ -87,15 +99,8 @@ app.use('/api/od', compraLimiter, require('./routes/od'));
 
 app.disable('x-powered-by');
 
-app.use(express.static(path.join(__dirname, '..'), {
-  etag: true,
-  lastModified: true
-}));
-
-app.get('*', (req, res) => {
-  if (!req.path.startsWith('/api')) {
-    res.sendFile(path.join(__dirname, '..', 'index.html'));
-  }
+app.get('/', (req, res) => {
+  res.json({ status: 'ok', service: 'Chile Metropolitano API' });
 });
 
 app.use((err, req, res, next) => {
