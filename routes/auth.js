@@ -5,6 +5,7 @@ const DISCORD_CLIENT_ID = process.env.DISCORD_CLIENT_ID;
 const DISCORD_CLIENT_SECRET = process.env.DISCORD_CLIENT_SECRET;
 const DISCORD_REDIRECT_URI = process.env.DISCORD_REDIRECT_URI;
 const OWNER_DISCORD_ID = process.env.OWNER_DISCORD_ID;
+const FRONTEND_URL = process.env.FRONTEND_URL || '/';
 
 // Convierte una fila de Supabase (snake_case) al objeto que espera el frontend (camelCase)
 function toClientUser(row) {
@@ -62,7 +63,7 @@ router.get('/discord/callback', async (req, res) => {
   const { code, error } = req.query;
 
   if (error || !code) {
-    return res.redirect('/index.html?error=discord');
+    return res.redirect(`${FRONTEND_URL}?error=discord`);
   }
 
   try {
@@ -143,10 +144,10 @@ router.get('/discord/callback', async (req, res) => {
     }
 
     const jwtToken = generateToken(user.id);
-    res.redirect(`/index.html?token=${jwtToken}`);
+    res.redirect(`${FRONTEND_URL}?token=${jwtToken}`);
   } catch (err) {
     console.error('[Discord OAuth2]', err.message);
-    res.redirect('/index.html?error=discord');
+    res.redirect(`${FRONTEND_URL}?error=discord`);
   }
 });
 
